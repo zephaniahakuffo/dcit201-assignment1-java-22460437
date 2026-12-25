@@ -6,7 +6,7 @@
 
 ## How to run
 
-You need JDK 16 or newer, because Questions 3 and 4 use pattern matching with `instanceof`. Run each command from the top folder of the repository.
+You need JDK 16 or newer, because I used pattern matching with `instanceof` in Questions 3 and 4. Run each command from the top folder of the repository.
 
 | Question | Command |
 |---|---|
@@ -53,11 +53,11 @@ Kofi Boateng (020****543): GHS 1400.00, transactions: 2
 
 ### Why there is no `setBalance()` and no `getPin()`
 
-The balance should only change because of a real transaction. `deposit()`, `withdraw()` and `transfer()` check the rules, update the daily total and count the transaction. A `setBalance()` would let any code skip all of that.
+In my wallet, the only way to change the balance is to deposit, withdraw or transfer. Those methods check the amount, the PIN and the daily limit first, and they also count the transaction. If I added `setBalance()`, anyone using the class could skip all those checks.
 
-The PIN is a secret, and no other class needs to see it. Code outside the class only needs to know whether a PIN is correct, and the wallet checks that itself inside `withdraw()` and `changePin()`. A `getPin()` would let any code read the PIN and then use it to withdraw money.
+I left out `getPin()` because the PIN is a secret. Other classes don't need to know what it is. They only need to know if the PIN that was entered is correct, and the wallet already checks that itself. If there was a `getPin()`, any code could read someone's PIN and use it to withdraw their money.
 
-If `balance` were public, any class could write `wallet.balance = 1000000;` or `wallet.balance = -50;`. There would be no PIN check, no daily limit and no transaction counted, so the balance would no longer match the transaction history. It would also be hard to find the bug, because the change could have come from anywhere in the program.
+If `balance` was public, someone could just write `wallet.balance = 1000000;` and give themselves free money, or even set it to a negative number. No PIN would be asked for and no transaction would be counted. It would also be hard to find out which part of the program changed it.
 
 ## Question 2: Inheritance
 
@@ -90,7 +90,7 @@ Vehicle
 
 ### Overriding `getRegistrationNumber()` in `Taxi`
 
-I added this method to `Taxi`:
+This is the method I tried in `Taxi`:
 
 ```java
 @Override
@@ -99,7 +99,7 @@ public String getRegistrationNumber() {
 }
 ```
 
-The compiler gave this error:
+It did not compile:
 
 ```
 Taxi.java:30: error: getRegistrationNumber() in Taxi cannot override getRegistrationNumber() in Vehicle
@@ -109,7 +109,7 @@ Taxi.java:30: error: getRegistrationNumber() in Taxi cannot override getRegistra
 1 error
 ```
 
-`getRegistrationNumber()` is declared `final` in `Vehicle`, and a `final` method cannot be overridden by a subclass. `Taxi` still inherits the method and can call it, but cannot replace it. This makes sense here because a registration number identifies the vehicle, so no vehicle type should be able to report a different one. I removed the method afterwards so that the code compiles.
+The error is because `getRegistrationNumber()` is marked `final` in `Vehicle`, and Java does not let a subclass override a `final` method. A `Taxi` can still use the method, it just can't change it. I think this is the right choice here, because a registration number is what identifies a vehicle, so a taxi should not be able to return a fake one. The method is not in the final code, since the program can't compile with it.
 
 ## Question 3: Polymorphism
 
@@ -137,13 +137,15 @@ H002 | Esi Quaye | Hourly | GHS 3200.00 (160 hours, no overtime)
 
 ### Compile-time and run-time polymorphism
 
-**Compile-time polymorphism** is method overloading. `Payroll` has `calculateBonus(Employee e)` and `calculateBonus(Employee e, double percent)`. The compiler chooses between them by looking at the arguments in the call.
+The **compile-time** part is the two `calculateBonus` methods in `Payroll`. They have the same name but different parameters (overloading). The compiler looks at what I pass in and picks the right one before the program runs.
 
-**Run-time polymorphism** is method overriding. `HourlyEmployee` and `CommissionEmployee` override `calculatePay()` and `getRole()`, and `Intern` overrides `getRole()`. When `totalPayroll()` calls `e.calculatePay()`, Java chooses the version to run while the program is running, based on the actual object.
+The **run-time** part is `calculatePay()` and `getRole()`, which the subclasses override. `HourlyEmployee` and `CommissionEmployee` override both, while `Intern` only overrides `getRole()`. When `totalPayroll()` calls `e.calculatePay()` in the loop, Java checks what kind of employee `e` really is at that moment and runs that version.
 
 ### Why each employee prints the correct role
 
-The type `Employee[]` only tells the compiler which methods may be called on each element. It does not change the objects, so the second element is still an `HourlyEmployee`. When `toString()` in `Employee` calls `getRole()`, Java looks at the actual object and runs that class's version, so it prints "Hourly". The same happens with `calculatePay()`. This works because `toString()` calls the methods. If it used the `monthlySalary` field instead, the hourly employee's pay would be shown as 0.
+Putting an `HourlyEmployee` in an `Employee[]` array does not turn it into a plain `Employee`. It is still an `HourlyEmployee` object. The array type only decides which methods I am allowed to call on it.
+
+So when `toString()` calls `getRole()`, Java runs the version that belongs to the real object, and it prints "Hourly". This only works because `toString()` calls the methods and not the fields. If I had used `monthlySalary` directly, the hourly worker's pay would have shown as 0, since I pass 0 to `super` for hourly staff.
 
 ## Question 4: Abstraction
 
@@ -168,13 +170,13 @@ Email to ama@example.com scheduled for 2027-01-15 08:00
 
 ### Trying `new Notification(...)`
 
-I added this line to `main`:
+This is the line I tried in `main`:
 
 ```java
 Notification n = new Notification("0241234567", "Hello");
 ```
 
-The compiler gave this error:
+It did not compile:
 
 ```
 NotificationTest.java:7: error: Notification is abstract; cannot be instantiated
@@ -183,10 +185,10 @@ NotificationTest.java:7: error: Notification is abstract; cannot be instantiated
 1 error
 ```
 
-`Notification` is abstract, so it is incomplete: `getChannel()`, `isValidRecipient()` and `getCost()` have no body. If Java allowed the object to be created, `send()` would call methods that do not exist. Only a subclass that implements all three can be created. A variable of type `Notification` is still allowed, as in `List<Notification>`. I removed the line afterwards so that the code compiles.
+`Notification` is only a general idea. It says that every notification has a channel, a way to check the recipient and a cost, but it doesn't say what those are. If Java let me create one, `send()` would call `getChannel()` and there would be no code to run. I have to create a real type such as `SmsNotification`, which fills in those three methods. I can still use `Notification` as a type, like in `List<Notification>`. The line is not in the final code, since the program can't compile with it.
 
 ### Why `Notification` is an abstract class and `Schedulable` is an interface
 
-SMS, email and push are all kinds of notification, and they share real code and data: the `recipient` and `message` fields, the constructor, the getters and `send()`. An abstract class can hold all of that in one place and leave only the differences to the subclasses. An interface cannot have instance fields or a constructor.
+SMS, email and push are all types of notification and they have a lot in common: the recipient, the message, the getters and `send()`. With an abstract class I write that code once and each subclass only adds what is different. An interface would not work for this because it can't have a constructor or normal fields like `recipient` and `message`.
 
-`Schedulable` describes something a class can do, not what it is. It has no shared data, only one method, and not every notification supports it: SMS and email can be scheduled but push cannot. If `schedule()` were in `Notification`, `PushNotification` would be forced to have it too. A class can extend only one class but implement many interfaces, so `SmsNotification` can be a `Notification` and also be `Schedulable`.
+`Schedulable` is different because it is just something a notification may be able to do. SMS and email can be scheduled, but push can't. If I had put `schedule()` in `Notification`, push would have been forced to have it as well. Also, a Java class can only extend one class but can implement many interfaces, so `SmsNotification` can be a `Notification` and be `Schedulable` at the same time.
